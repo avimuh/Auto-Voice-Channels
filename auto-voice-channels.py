@@ -22,9 +22,9 @@ from functions import log
 from discord.ext.tasks import loop
 
 intents = discord.Intents.default()
-intents.members = False  # privileged; needs Discord verification at 100+ guilds - full member list/join/leave events go stale/empty
-intents.presences = False  # privileged; needs Discord verification at 100+ guilds - no more activity/status detection
-intents.message_content = False  # privileged; needs Discord verification at 100+ guilds - DMs to the admin console still work (exempt), guild messages don't
+intents.members = cfg.CONFIG.get("intent_members", False)  # privileged: Discord verification needed at 100+ guilds
+intents.presences = cfg.CONFIG.get("intent_presences", False)  # privileged
+intents.message_content = cfg.CONFIG.get("intent_message_content", False)  # privileged; DMs to the bot are exempt
 intents.reactions = False  # prompts use buttons, not reactions
 intents.typing = False
 intents.webhooks = False
@@ -101,6 +101,8 @@ async def first_start(client):
 
     if "admin_channel" in cfg.CONFIG:
         ADMIN_CHANNEL = client.get_channel(cfg.CONFIG["admin_channel"])
+        if not client.intents.message_content:
+            log("admin_channel won't read typed admin commands without the Message Content intent; DM the bot instead")
 
     if ADMIN is None:
         ADMIN = await client.fetch_user(cfg.CONFIG["admin_id"])
@@ -290,6 +292,8 @@ class MyClient(discord.Client):
 
     async def start_chunking(self):
         self.ready_once = True
+        if not self.intents.members:
+            return  # guild.chunk() raises without the members intent
         for guild in self.guilds:
             await guild.chunk()
             await asyncio.sleep(0.1)
@@ -317,6 +321,9 @@ class MyClient(discord.Client):
         print(self.user.name)
         print(self.user.id)
         print("discordpy version: {}".format(discord.__version__))
+        off = [label for name, label in utils.INTENT_NAMES.items() if not getattr(self.intents, name)]
+        if off:
+            print("Intents off, related features disabled: {}".format(", ".join(off)))
         print("-" * 24)
 
         guilds = self.guilds
@@ -372,7 +379,7 @@ async def on_message(message):
     admin_channels = []
     if admin is not None:
         admin_channels = [admin.dm_channel]
-    if "admin_channel" in cfg.CONFIG and ADMIN_CHANNEL is not None:
+    if "admin_channel" in cfg.CONFIG and ADMIN_CHANNEL is not None and client.intents.message_content:
         admin_channels.append(ADMIN_CHANNEL)
     if message.channel in admin_channels:
         split = message.content.split(" ")
@@ -406,6 +413,11 @@ async def on_message(message):
                 "to see and reply to your commands in that channel."
             )
         elif message.content.lower() in ["who am i", "who am i?"]:
+            if not client.intents.members:
+                await message.channel.send(
+                    "I can't check which servers we share: {}.".format(utils.missing_intent_text("members"))
+                )
+                return
             in_guilds = []
             for g in client.guilds:
                 if g.get_member(message.author.id):
@@ -463,7 +475,7 @@ async def on_voice_state_update(member, before, after):
             sv = join_channels[after.channel.id]
             msg_channel = guild.get_channel(sv["msgs"])
             vc = guild.get_channel(sv["vc"])
-            creator = guild.get_member(sv["creator"])
+            creator = await utils.get_or_fetch_member(guild, sv["creator"])
             if msg_channel and creator and vc:
                 try:
                     await msg_channel.send(
@@ -505,7 +517,7 @@ async def on_voice_state_update(member, before, after):
 
 @client.event
 async def on_guild_join(guild):
-    num_members = len([m for m in guild.members if not m.bot])
+    num_members = utils.num_members(guild)
     important = num_members > 50000
     settings = utils.get_serv_settings(guild)
     settings["left"] = False
@@ -522,7 +534,7 @@ async def on_guild_join(guild):
 
 @client.event
 async def on_guild_remove(guild):
-    num_members = len([m for m in guild.members if not m.bot])
+    num_members = utils.num_members(guild)
     settings = utils.get_serv_settings(guild)
     settings["left"] = datetime.now(ZoneInfo(cfg.CONFIG["log_timezone"])).strftime("%Y-%m-%d %H:%M")
     utils.set_serv_settings(guild, settings)

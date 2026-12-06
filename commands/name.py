@@ -1,4 +1,5 @@
 import functions as func
+import utils
 from commands.base import Cmd
 
 help_text = [
@@ -27,7 +28,10 @@ async def execute(ctx, params):
 
     new_name = params_str.replace("\n", " ")  # Can't have newlines in channel name.
     new_name = new_name.strip()
-    return await func.custom_name(guild, ctx["voice_channel"], author, new_name)
+    ok, response = await func.custom_name(guild, ctx["voice_channel"], author, new_name)
+    if ok:
+        response = utils.presence_template_note(new_name, ctx["client"].intents).strip() or None
+    return ok, response
 
 
 command = Cmd(

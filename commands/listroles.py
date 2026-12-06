@@ -19,7 +19,7 @@ async def execute(ctx, params):
     username = utils.strip_quotes(" ".join(params))
     if username:
         # Show roles of particular user if param is provided
-        user = utils.get_user_in_guild(username, guild)
+        user = await utils.get_user_in_guild(username, guild)
         if not user:
             return False, 'There is no user named "{}"'.format(username)
         roles = user.roles

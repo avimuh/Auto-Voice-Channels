@@ -1,7 +1,9 @@
+import asyncio
 import discord
 import json
 import operator
 import os
+import re
 import traceback
 from datetime import datetime
 from random import choice, seed
@@ -25,6 +27,29 @@ def log(msg, guild=None):
     text += "\n    "
     text += str(msg)
     print(text)
+
+
+INTENT_NAMES = {"members": "Server Members", "presences": "Presence", "message_content": "Message Content"}
+
+
+def missing_intent_text(intent):
+    """Why a feature is off, for user-facing replies; `intent` is a discord.Intents attribute name."""
+    return "it needs Discord's **{}** intent, which this bot doesn't have".format(INTENT_NAMES[intent])
+
+
+# Channel-name parts that read member activities (functions.py name rendering + eval_expression).
+_PRESENCE_TEMPLATE_RE = re.compile(
+    r"@@(game_name|num_playing|num_players|party_\w+|stream_name)@@|\{\{\s*(GAME|PLAYERS|MAX|RICH|LIVE_EXTERNAL)\b"
+)
+
+
+def presence_template_note(template, intents):
+    """Warning to append to a reply when a channel name uses activity parts the bot can't see, else ""."""
+    if intents.presences or not _PRESENCE_TEMPLATE_RE.search(template):
+        return ""
+    return "\n\n⚠ Game/activity parts of this name (like `@@game_name@@`) won't detect anything: {}.".format(
+        missing_intent_text("presences")
+    )
 
 
 def read_json(fp):
@@ -160,10 +185,42 @@ def get_user_in_channel(name, channel):
     return _find_member(name, channel.members)
 
 
-def get_user_in_guild(name, guild):
+def num_members(guild):
+    """Non-bot members if the member cache is complete, else Discord's total (bots included)."""
+    if guild.chunked:
+        return sum(1 for m in guild.members if not m.bot)
+    return guild.member_count or 0
+
+
+async def get_or_fetch_member(guild, user_id):
+    """The member from cache, else from the API (works without the members intent); None if not in the guild."""
+    member = guild.get_member(user_id)
+    if member is not None:
+        return member
+    try:
+        return await guild.fetch_member(user_id)
+    except discord.HTTPException:  # NotFound: not in this guild
+        return None
+
+
+_MENTION_RE = re.compile(r"<@!?(\d+)>$")
+
+
+async def get_user_in_guild(name, guild):
     """Like get_user_in_channel, but searches the whole guild - needed for /unblock
-    since a blocked user isn't a member of the channel they're blocked from."""
-    return _find_member(name, guild.members)
+    since a blocked user isn't a member of the channel they're blocked from.
+    Falls back to Discord lookups, so it works without the members intent."""
+    name = name.strip()
+    if mention := _MENTION_RE.match(name):
+        return await get_or_fetch_member(guild, int(mention[1])) or False
+    found = _find_member(name, guild.members)
+    query = name.split("#")[0]
+    if found or not query:
+        return found
+    try:
+        return _find_member(name, await guild.query_members(query=query, limit=5))
+    except asyncio.TimeoutError:
+        return False
 
 
 def num_active_channels(guilds):

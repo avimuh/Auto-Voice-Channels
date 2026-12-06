@@ -11,3 +11,4 @@ class Cmd:
     trusted_ok: bool = False
     admin_required: bool = False
     administrator_required: bool = False
+    intents_required: tuple = ()  # discord.Intents attribute names; run() refuses the command if one is off

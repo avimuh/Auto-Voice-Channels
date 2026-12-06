@@ -36,4 +36,5 @@ command = Cmd(
     execute=execute,
     help_text=help_text,
     admin_required=True,
+    intents_required=("presences",),
 )

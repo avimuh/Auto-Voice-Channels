@@ -15,7 +15,7 @@ help_text = [
 async def execute(ctx, params):
     params_str = " ".join(params).strip()
 
-    user = utils.get_user_in_guild(params_str, ctx["guild"])
+    user = await utils.get_user_in_guild(params_str, ctx["guild"])
     if not user:
         return False, _shared.NO_SUCH_MEMBER.format(params_str)
 

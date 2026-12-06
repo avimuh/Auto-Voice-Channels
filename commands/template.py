@@ -1,4 +1,5 @@
 import functions as func
+import utils
 from commands.base import Cmd
 
 help_text = [
@@ -144,7 +145,7 @@ async def execute(ctx, params):
     return True, (
         "Done! From now on, voice channels like the one you're in now will be named "
         "according to your template. You should see it update in a few seconds."
-    )
+    ) + utils.presence_template_note(template, ctx["client"].intents)
 
 
 command = Cmd(

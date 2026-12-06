@@ -96,7 +96,7 @@ async def admin_command(cmd, ctx):
         response_time = (t2 - t1).total_seconds()
         num_users = 0
         for g in guilds:
-            num_users += len([m for m in g.members if not m.bot])
+            num_users += utils.num_members(g)
 
         load = os.getloadavg()[0]
         memg, memp = _mem_usage()
@@ -140,7 +140,7 @@ async def admin_command(cmd, ctx):
         total_users = 0
         mode = utils.strip_quotes(params_str)
         for g in client.guilds:
-            num_users = len([m for m in g.members if not m.bot])
+            num_users = utils.num_members(g)
             total_users += num_users
             s = func.get_secondaries(g)
             top_guilds.append(
@@ -253,6 +253,9 @@ async def admin_command(cmd, ctx):
             await func.react(message, "❌")
 
     if cmd == "whois":
+        if not client.intents.members:
+            await channel.send("whois isn't available: {}.".format(utils.missing_intent_text("members")))
+            return
         uid = utils.strip_quotes(params_str)
         try:
             u = client.get_user(int(uid))

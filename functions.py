@@ -580,7 +580,7 @@ async def blind_echo(msg, guild):
         if msg_channel:
             last_message = msg_channel.last_message
     if not msg_channel:
-        server_contact = guild.get_member(settings["server_contact"])
+        server_contact = await utils.get_or_fetch_member(guild, settings["server_contact"])
         if server_contact is not None:
             msg_channel = await server_contact.create_dm()
             history = [m async for m in msg_channel.history(limit=1)]
@@ -1106,7 +1106,7 @@ async def create_secondary(guild, primary, creator, private=False):
             guild,
         )
         msg = "{} ❌ You tried creating a channel where I don't have the right permissions.".format(creator.mention)
-        server_contact = guild.get_member(settings["server_contact"])
+        server_contact = await utils.get_or_fetch_member(guild, settings["server_contact"])
         msg += "\n\nPlease make sure I have the following permissions"
         if primary.category:
             msg += ' in the "{}" category:\n'.format(primary.category.name)

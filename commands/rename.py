@@ -1,4 +1,5 @@
 import functions as func
+import utils
 from commands.base import Cmd
 
 help_text = [
@@ -49,7 +50,11 @@ async def execute(ctx, params):
         return False, "Sorry, that's not one of my channels."
 
     _, _, new_name = new_name.partition(" ")
-    return await func.custom_name(guild, target_c, author, new_name.strip())
+    new_name = new_name.strip()
+    ok, response = await func.custom_name(guild, target_c, author, new_name)
+    if ok:
+        response = utils.presence_template_note(new_name, ctx["client"].intents).strip() or None
+    return ok, response
 
 
 command = Cmd(

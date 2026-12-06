@@ -40,47 +40,50 @@ async def execute(ctx, params):
         r += " **None**"
     r += "\n\n"
 
-    r += "Game activity:"
-    any_activity = False
-    for m in c.members:
-        if m.activity and m.activity.name and not m.bot:
-            act = m.activity
-            any_activity = True
-            r += "\n:white_small_square: {}: **{}**".format(func.esc_md(m.display_name), func.esc_md(act.name))
-            r += "\t"
-            if hasattr(act, "state") and act.state:
-                r += " {}".format(func.esc_md(act.state))
-            if hasattr(act, "details") and act.details:
-                r += " ({})".format(func.esc_md(act.details))
-            if hasattr(act, "party") and act.party:
-                r += " \tParty: "
-                r += "" if "id" not in act.party else "`{}` ".format(act.party["id"])
-                r += "" if "size" not in act.party else ("/".join(str(v) for v in act.party["size"]))
-    if not any_activity:
-        r += " **None**"
+    if ctx["client"].intents.presences:
+        r += "Game activity:"
+        any_activity = False
+        for m in c.members:
+            if m.activity and m.activity.name and not m.bot:
+                act = m.activity
+                any_activity = True
+                r += "\n:white_small_square: {}: **{}**".format(func.esc_md(m.display_name), func.esc_md(act.name))
+                r += "\t"
+                if hasattr(act, "state") and act.state:
+                    r += " {}".format(func.esc_md(act.state))
+                if hasattr(act, "details") and act.details:
+                    r += " ({})".format(func.esc_md(act.details))
+                if hasattr(act, "party") and act.party:
+                    r += " \tParty: "
+                    r += "" if "id" not in act.party else "`{}` ".format(act.party["id"])
+                    r += "" if "size" not in act.party else ("/".join(str(v) for v in act.party["size"]))
+        if not any_activity:
+            r += " **None**"
 
-    games = func.get_channel_games(c)
-    for g in games:
-        party = func.get_party_info(c, g, asip, default="None")
-        if party:
-            r += "\n\n**{}**\n".format(g)
-            r += "Size: **{}**".format(party["size"])
-            r += (
-                " *(includes {} user{} with no status)*\n".format(
-                    party["sneakies"], "" if party["sneakies"] == 1 else "s"
+        games = func.get_channel_games(c)
+        for g in games:
+            party = func.get_party_info(c, g, asip, default="None")
+            if party:
+                r += "\n\n**{}**\n".format(g)
+                r += "Size: **{}**".format(party["size"])
+                r += (
+                    " *(includes {} user{} with no status)*\n".format(
+                        party["sneakies"], "" if party["sneakies"] == 1 else "s"
+                    )
+                    if party["sneakies"]
+                    else "\n"
                 )
-                if party["sneakies"]
-                else "\n"
-            )
-            r += "State: **{}**\n".format(party["state"])
-            r += "Details: **{}**".format(party["details"])
+                r += "State: **{}**\n".format(party["state"])
+                r += "Details: **{}**".format(party["details"])
 
-    aliases = {g: settings["aliases"][g] for g in games if g in settings["aliases"]}
-    if aliases:
-        r += "\n\n"
-        r += "Aliases for these games:"
-        for g, a in aliases.items():
-            r += "\n:white_small_square: {}: **{}**".format(func.esc_md(g), func.esc_md(a))
+        aliases = {g: settings["aliases"][g] for g in games if g in settings["aliases"]}
+        if aliases:
+            r += "\n\n"
+            r += "Aliases for these games:"
+            for g, a in aliases.items():
+                r += "\n:white_small_square: {}: **{}**".format(func.esc_md(g), func.esc_md(a))
+    else:
+        r += "Game activity: unavailable, {}.".format(utils.missing_intent_text("presences"))
 
     return True, r
 

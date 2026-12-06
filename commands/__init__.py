@@ -49,6 +49,12 @@ def split_command(params, min_rest=0):
 async def run(c, ctx, params):
     cmd = commands[c]
 
+    missing = [i for i in cmd.intents_required if not getattr(ctx["client"].intents, i)]
+    if missing:
+        return False, "`{}{}` isn't available on this bot: {}.".format(
+            ctx["print_prefix"], c, utils.missing_intent_text(missing[0])
+        )
+
     if cmd.admin_required and not ctx["admin"]:
         return False, (
             "You don't have permission to use that command, only managers of this server (i.e. users with "
