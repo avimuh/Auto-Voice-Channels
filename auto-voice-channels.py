@@ -22,9 +22,9 @@ from functions import log
 from discord.ext.tasks import loop
 
 intents = discord.Intents.default()
-intents.members = True
-intents.presences = True
-intents.message_content = True  # discord.py 2.x: privileged; required to read DM content for the admin console
+intents.members = False  # privileged; needs Discord verification at 100+ guilds - full member list/join/leave events go stale/empty
+intents.presences = False  # privileged; needs Discord verification at 100+ guilds - no more activity/status detection
+intents.message_content = False  # privileged; needs Discord verification at 100+ guilds - DMs to the admin console still work (exempt), guild messages don't
 intents.reactions = False  # prompts use buttons, not reactions
 intents.typing = False
 intents.webhooks = False

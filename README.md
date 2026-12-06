@@ -28,7 +28,7 @@
 * Use venv: `. bot-env/bin/activate`
 * Install requirements: `python3 -m pip install -r requirements.txt`
 * Create your application + bot here: <https://discordapp.com/developers/applications>
-* Enable the **Presence**, **Server Members** and **Message Content** Privileged Gateway Intents in the Bot section.
+* No Privileged Gateway Intents are required - the bot doesn't use Presence, Server Members or Message Content, so it never needs Discord's verification.
 * Create a `config.json` file in the Auto-Voice-Channels folder and fill it in:
   * `admin_id` is your personal [user ID](https://techswift.org/2020/04/22/how-to-find-your-user-id-on-discord/), for the bot to DM you errors and other important logs.
   * `log_timezone` is for the time displayed in logs, see [this list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
