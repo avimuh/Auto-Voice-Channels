@@ -10,7 +10,7 @@
 ## Requires:
 
 * [Python 3.9+](https://www.python.org/downloads/) (3.12+ recommended)
-* [discord.py](https://pypi.org/project/discord.py/) (`pip install discord.py`)
+* [discord.py](https://pypi.org/project/discord.py/) 2.7.1+ (`pip install -r requirements.txt`) - older versions re-IDENTIFY excessively on Discord's gateway
 
 ## Optional Extras:
 
@@ -46,7 +46,7 @@
 
 * Invite the bot to your own server, replacing `<YOUR BOT ID>` with... your bot ID: `https://discordapp.com/api/oauth2/authorize?client_id=<YOUR BOT ID>&permissions=286280784&scope=bot%20applications.commands`
 * Servers that added the bot before this required the `applications.commands` scope: re-invite using the link above, otherwise `/` commands won't show up for them.
-* Start your bot: `python3 auto-voice-channels.py`
+* Start your bot: `./start.sh` (or `python3 auto-voice-channels.py` directly). `start.sh` restarts the bot after a drop, but not on exit code 78 (bad token, missing privileged intent, or a non-resumable gateway close) - fix the config and restart manually. In production, prefer systemd with `Restart=always`, `RestartSec=15`, `RestartPreventExitStatus=78`.
 
 ### On Windows:
 
