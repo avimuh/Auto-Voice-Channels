@@ -1,0 +1,7 @@
+__pycache__
+/.vscode
+/bot-env
+/guilds/*.json
+/logo
+config.json
+log*.txt

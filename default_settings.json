@@ -1,0 +1,6 @@
+{
+    "aliases": {},
+    "enabled": true,
+    "auto_channels": {},
+    "channel_name_template": "## [@@game_name@@]"
+}
